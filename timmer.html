@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Auto Study Timer</title>
+<style>
+    body {
+        margin:0;
+        height:100vh;
+        display:flex;
+        justify-content:center;
+        align-items:center;
+        background: linear-gradient(135deg,#1d2671,#c33764);
+        font-family: Arial, sans-serif;
+        color:#fff;
+    }
+    .container {
+        width:380px;
+        background: rgba(255,255,255,0.15);
+        padding:25px;
+        border-radius:20px;
+        text-align:center;
+        backdrop-filter: blur(10px);
+        animation: fadeIn 1s ease;
+    }
+    h1{margin-bottom:20px;}
+    .box{
+        background: rgba(0,0,0,0.3);
+        padding:15px;
+        border-radius:15px;
+        margin-bottom:15px;
+        font-size:20px;
+        animation: pop 0.5s ease;
+    }
+    input{
+        width:80%;
+        padding:10px;
+        border-radius:10px;
+        border:none;
+        font-size:16px;
+        text-align:center;
+    }
+    button{
+        margin-top:10px;
+        padding:10px 20px;
+        border:none;
+        border-radius:10px;
+        font-size:16px;
+        cursor:pointer;
+        background:#00ffcc;
+        color:#333;
+        transition: transform 0.2s;
+    }
+    button:hover{transform:scale(1.1);}
+    .result{
+        margin-top:15px;
+        font-size:18px;
+        line-height:1.5;
+    }
+    @keyframes fadeIn{
+        from{opacity:0; transform:translateY(30px);}
+        to{opacity:1; transform:translateY(0);}
+    }
+    @keyframes pop{
+        0%{transform:scale(0.9);}
+        100%{transform:scale(1);}
+    }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h1>⏰ Auto Study Timer</h1>
+
+    <!-- Current Time -->
+    <div class="box">
+        Current Time<br>
+        <strong id="currentTime">00:00:00</strong>
+    </div>
+
+    <!-- Set End Time -->
+    <div class="box">
+        Set Study End Time<br><br>
+        <input type="time" id="endTime">
+        <br>
+        <button onclick="startAutoTimer()">Start Timer</button>
+    </div>
+
+    <!-- Timer Display -->
+    <div class="box">
+        Remaining Study Time<br>
+        <strong id="countdown">00:00:00</strong>
+    </div>
+
+    <!-- Total Study Info -->
+    <div class="result" id="result"></div>
+</div>
+
+<script>
+let countdownInterval;
+
+function updateCurrentTime(){
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2,'0');
+    const m = String(now.getMinutes()).padStart(2,'0');
+    const s = String(now.getSeconds()).padStart(2,'0');
+    document.getElementById("currentTime").innerText = `${h}:${m}:${s}`;
+}
+setInterval(updateCurrentTime,1000);
+updateCurrentTime();
+
+function startAutoTimer(){
+    const input = document.getElementById("endTime").value;
+    if(!input){ alert("Set study end time"); return; }
+
+    const [eh, em] = input.split(":");
+    const now = new Date();
+    let endTime = new Date();
+    endTime.setHours(eh, em, 0, 0);
+
+    let diffMs = endTime - now;
+    if(diffMs <= 0){
+        alert("End time must be future ka ho");
+        return;
+    }
+
+    clearInterval(countdownInterval);
+
+    countdownInterval = setInterval(()=>{
+        const now = new Date();
+        let remainingMs = endTime - now;
+        if(remainingMs <=0){
+            clearInterval(countdownInterval);
+            document.getElementById("countdown").innerText = "00:00:00";
+            document.getElementById("result").innerHTML = "✅ Study Time Finished!";
+            speak("Time over. Good job studying! kya bat hai bhai");
+            return;
+        }
+
+        let totalSeconds = Math.floor(remainingMs/1000);
+        let hrs = Math.floor(totalSeconds/3600);
+        let mins = Math.floor((totalSeconds % 3600)/60);
+        let secs = totalSeconds % 60;
+
+        document.getElementById("countdown").innerText =
+            `${String(hrs).padStart(2,'0')}:${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+
+        let studyHrs = Math.floor((now - (new Date(now.getTime() - diffMs))/3600000));
+        let studyMins = Math.floor(((now - (new Date(now.getTime() - diffMs)))/60000)%60);
+
+        document.getElementById("result").innerHTML = 
+            `⏳ Study duration: <strong>${studyHrs} hr ${studyMins} min</strong>`;
+    },1000);
+}
+
+function speak(text){
+    let msg = new SpeechSynthesisUtterance(text);
+    msg.lang = "en-US";
+    window.speechSynthesis.speak(msg);
+}
+</script>
+
+</body>
+</html>
